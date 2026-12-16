@@ -9,6 +9,9 @@
         <span class="visually-hidden">{{ catalogTitle }}</span>
       </router-link>
 
+      <!-- The city header pairs the wordmark with the sitting mayor's name. -->
+      <span class="stl-mayor">Mayor Cara Spencer</span>
+
       <nav class="stl-actions">
         <router-link v-if="canSearch" :to="searchLink" class="stl-link" :class="{ active: isSearchPage }">
           <b-icon-search /><span class="stl-link-label">{{ $t('search.title') }}</span>
@@ -174,6 +177,20 @@ export default {
   width: 0.95em;
   // The mark sits fractionally high against the caps without this nudge.
   margin: 0 0.06em -0.04em;
+}
+
+.stl-mayor {
+  margin-left: 0.9rem;
+  padding-left: 0.9rem;
+  border-left: 1px solid rgba($stl-blue, 0.25);
+  color: $stl-blue;
+  font-size: 1.05rem;
+  line-height: 1;
+  white-space: nowrap;
+
+  @include media-breakpoint-down(md) {
+    display: none;
+  }
 }
 
 .stl-actions {

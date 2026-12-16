@@ -7,7 +7,17 @@
           {{ heroTitle }}
           <span v-if="heroSuffix" class="stl-hero-suffix">{{ heroSuffix }}</span>
         </h1>
-        <Description v-if="data && data.description" :description="data.description" class="stl-hero-sub" />
+        <p class="stl-hero-tagline">
+          A collection of City of St. Louis datasets by topic, department, and tag,
+          mirrored in cloud-native formats.
+        </p>
+        <p class="stl-hero-note">
+          An unofficial mirror of the
+          <a href="https://www.stlouis-mo.gov/data/" target="_blank" rel="noopener noreferrer">City of St. Louis open data portal</a>,
+          hosted on
+          <a href="https://source.coop/tge-labs/st-louis-open-data-mirror" target="_blank" rel="noopener noreferrer">Source Cooperative</a>
+          as GeoParquet and PMTiles &mdash; browse it here, or query any file directly with no download needed.
+        </p>
         <b-button
           v-if="root" size="sm" id="popover-root-btn" class="stl-hero-stats-btn"
           :title="serviceType" tabindex="0"
@@ -61,7 +71,7 @@
 </template>
 
 <script>
-import { defineComponent, defineAsyncComponent } from 'vue';
+import { defineComponent } from 'vue';
 import { mapGetters, mapState } from 'vuex';
 import { STAC } from 'stac-js';
 import BIconDatabase from '~icons/bi/database';
@@ -70,8 +80,7 @@ import { collectionDepartments, expandChildren, humanFileSize, quickStats } from
 export default defineComponent({
   name: 'StlHome',
   components: {
-    BIconDatabase,
-    Description: defineAsyncComponent(() => import('./Description.vue'))
+    BIconDatabase
   },
   props: {
     // Catalog.vue renders the browse grid between two StlHome instances:
@@ -255,21 +264,25 @@ export default defineComponent({
 
   .stl-hero-inner {
     margin-inline: auto;
-    padding: 2.25rem $block-gap 2rem;
+    padding: 3rem $block-gap 2.75rem;
 
     @include media-breakpoint-up(xxxl) {
       max-width: 75vw;
+    }
+
+    @include media-breakpoint-down(md) {
+      padding-block: 2rem 1.75rem;
     }
 
     h1 {
       color: white;
       font-family: $headings-font-family;
       font-weight: 700;
-      font-size: 2.1rem;
-      margin-bottom: 0.75rem;
+      font-size: 2.5rem;
+      margin-bottom: 1rem;
 
       @include media-breakpoint-down(md) {
-        font-size: 1.6rem;
+        font-size: 1.7rem;
       }
     }
 
@@ -289,18 +302,24 @@ export default defineComponent({
     }
   }
 
-  .stl-hero-sub {
-    max-width: 52rem;
+  .stl-hero-tagline {
+    max-width: 46rem;
+    color: rgba(white, 0.92);
+    font-size: 1.2rem;
+    font-weight: 300;
+    line-height: 1.55;
+    margin: 0;
+  }
 
-    p {
-      color: rgba(white, 0.9);
-      font-size: 1rem;
-      line-height: 1.6;
-      margin: 0;
-    }
+  .stl-hero-note {
+    max-width: 46rem;
+    color: rgba(white, 0.75);
+    font-size: 0.95rem;
+    line-height: 1.6;
+    margin: 0.75rem 0 0;
 
     a {
-      color: white;
+      color: rgba(white, 0.9);
       text-decoration: underline;
 
       &:hover,
@@ -326,7 +345,14 @@ export default defineComponent({
   }
 
   .stl-home-section {
-    margin-bottom: 1.75rem;
+    margin-bottom: 2.5rem;
+
+    > h2 {
+      font-size: 1.6rem;
+      padding-bottom: 0.5rem;
+      margin-bottom: 1rem;
+      border-bottom: 1px solid rgba($stl-blue, 0.2);
+    }
   }
 
   // ----- Quick Stats -----
