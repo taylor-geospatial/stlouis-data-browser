@@ -131,7 +131,7 @@ export default defineComponent({
       validator: value => value === null || value >= 0
     }
   },
-  emits: ['loadMore', 'paginate', 'search'],
+  emits: ['filter', 'loadMore', 'paginate', 'search'],
   data() {
     return {
       searchTerm: '',
@@ -254,6 +254,11 @@ export default defineComponent({
     }
   },
   watch: {
+    // The St. Louis home view widens the grid to leaf collections while a
+    // term is being typed, so it needs to know the term (see Catalog.vue).
+    searchTerm(term) {
+      this.$emit('filter', term);
+    },
     selectedSearchTerms: {
       handler(searchTerms) {
         this.$emit('search', searchTerms);

@@ -87,6 +87,7 @@
         <Catalogs
           :apiSearch="hasApiCollections" :catalogs="visibleCatalogs" :hasMore="hasMore"
           showControls
+          @filter="term => catalogFilterTerm = term"
           @load-more="loadMoreCollections" @search="searchCollections"
           :loading="Boolean(loadingCollections) || loadingNextCollectionsPage" :loadingMore="loadingCollections === 'more' || loadingNextCollectionsPage"
         />
@@ -181,6 +182,10 @@ export default defineComponent({
       sceneClick: null,
       sceneHover: [],
       filters: {},
+      // The free-text term in the Catalogs filter box. On the home view a
+      // term widens the grid to the leaf collections, so a search for "311"
+      // finds the collection and not only a topic catalog that mentions it.
+      catalogFilterTerm: '',
       loadingCollections: null,
       isSearchingCollections: false,
       currentSearchRequestId: 0,
@@ -222,6 +227,17 @@ export default defineComponent({
       const tag = this.isRoot ? this.stateQueryParameters.tag : null;
       const department = this.isRoot ? this.stateQueryParameters.department : null;
       if (!tag && !department) {
+        // While a term is being typed, offer the leaf collections alongside
+        // the topic catalogs; the Catalogs component then filters both by the
+        // term. Only loaded, expanded leaves join — a top-level collection is
+        // already in `catalogs`, and an unloaded leaf would flip the
+        // component's isComplete off and disable its filter entirely.
+        if (this.isRoot && this.catalogFilterTerm) {
+          const leaves = expandChildren(this.catalogs, this.getStac)
+            .filter(leaf => leaf.expanded && leaf.stac instanceof STAC)
+            .map(({ link }) => link);
+          return this.catalogs.concat(leaves);
+        }
         return this.catalogs;
       }
       return expandChildren(this.catalogs, this.getStac)
