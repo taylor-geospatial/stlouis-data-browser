@@ -27,9 +27,12 @@ export default defineComponent({
     BIconChevronRight
   },
   data() {
+    // The user's choice applies to all catalogs, so the store key has no
+    // catalog ID. Without a stored choice the rail starts collapsed, so the
+    // catalog grid gets the full width on a first visit.
+    const stored = new BrowserStorage().get(STORAGE_KEY);
     return {
-      // The user's choice applies to all catalogs, so the store key has no catalog ID.
-      collapsed: new BrowserStorage().get(STORAGE_KEY) === true
+      collapsed: stored === null || stored === undefined ? true : stored === true
     };
   },
   computed: {
@@ -40,13 +43,9 @@ export default defineComponent({
   methods: {
     toggle() {
       this.collapsed = !this.collapsed;
-      const storage = new BrowserStorage();
-      if (this.collapsed) {
-        storage.set(STORAGE_KEY, true);
-      }
-      else {
-        storage.remove(STORAGE_KEY);
-      }
+      // Stored explicitly both ways: with the collapsed default, removing
+      // the key on expand would fold the rail again on the next visit.
+      new BrowserStorage().set(STORAGE_KEY, this.collapsed);
     }
   }
 });
