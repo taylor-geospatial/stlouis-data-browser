@@ -4,13 +4,23 @@
     <meta charset="utf-8">
     <meta http-equiv="X-UA-Compatible" content="IE=edge">
     <meta name="viewport" content="width=device-width, initial-scale=1">
+    <!-- Link-preview tags. The app rewrites them on every page (src/social) and
+         `pnpm run build:social` bakes them into static HTML for unfurlers that
+         do not run JavaScript. Keep the ids: both look the tags up by id. -->
     <meta name="description" id="meta-description" content="">
-    <meta name="og:type" content="website">
-    <meta name="og:url" id="og-url" content="https://data.source.coop/tge-labs/st-louis-open-data-mirror/catalog.json">
-    <meta property="og:title" id="og-title" content="St. Louis Data Browser"/>
-    <meta name="og:description" id="og-description" content="">
-    <meta name="og:locale" id="og-locale" content="en">
-    <meta name="og:site_name" content="St. Louis Data Browser">
+    <meta property="og:type" id="og-type" content="website">
+    <meta property="og:url" id="og-url" content="">
+    <meta property="og:title" id="og-title" content="St. Louis Data Browser">
+    <meta property="og:description" id="og-description" content="">
+    <meta property="og:locale" id="og-locale" content="en">
+    <meta property="og:site_name" id="og-site-name" content="St. Louis Data Browser">
+    <meta property="og:image" id="og-image" content="">
+    <meta property="og:image:alt" id="og-image-alt" content="">
+    <meta name="twitter:card" id="twitter-card" content="summary_large_image">
+    <meta name="twitter:title" id="twitter-title" content="St. Louis Data Browser">
+    <meta name="twitter:description" id="twitter-description" content="">
+    <meta name="twitter:image" id="twitter-image" content="">
+    <meta name="twitter:image:alt" id="twitter-image-alt" content="">
     <!--RC
     <base href="/stlouis-data-browser/" id="stac-browser-base">
     <script defer="defer" src="./runtime-config.js"></script>
@@ -20,11 +30,11 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css?family=Open+Sans:400,400italic,600,700%7CMerriweather:400,700&display=swap" rel="stylesheet">
     <title>St. Louis Data Browser</title>
-    <script type="module" crossorigin src="/stlouis-data-browser/assets/index-RT3CER5z.js"></script>
+    <script type="module" crossorigin src="/stlouis-data-browser/assets/index-uT2XB6Vc.js"></script>
     <link rel="modulepreload" crossorigin href="/stlouis-data-browser/assets/_commonjsHelpers-CE1G-McA.js">
     <link rel="modulepreload" crossorigin href="/stlouis-data-browser/assets/utils-DcxXrvFY.js">
     <link rel="modulepreload" crossorigin href="/stlouis-data-browser/assets/I18N-V5BLuC1D.js">
-    <link rel="stylesheet" crossorigin href="/stlouis-data-browser/assets/index-CcoxRnMU.css">
+    <link rel="stylesheet" crossorigin href="/stlouis-data-browser/assets/index-vtVj5P2s.css">
   </head>
   <body>
     <noscript>
