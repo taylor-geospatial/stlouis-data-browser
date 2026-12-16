@@ -10,9 +10,14 @@
     <StlCatalogStats v-if="!isRoot && !isCollection && catalogs.length > 0" />
     <section v-if="isCollection" class="hero-map">
       <MapView
-        ref="mapView" :stac="data" v-bind="mapData" @changed="dataChanged"
+        ref="mapView" :stac="data" :showQueries="showQueryOnMap" @query-shown="mapShowsQuery = $event"
+        v-bind="mapData"
+        @changed="dataChanged"
         @empty="handleEmptyMap" popover
         hideFootprint
+        @mosaic="hasMosaic = $event"
+        @scene-hover="sceneHover = $event"
+        @scene-click="onSceneFootprintClick"
       />
     </section>
     <b-row>
@@ -51,12 +56,32 @@
         </section>
         <Assets v-if="hasAssets" :assets="assets" :shown="selectedReferences" @show-asset="showAsset" />
         <Assets v-if="hasItemAssets && !hasItems" :assets="itemAssets" :definition="true" />
-        <ParquetViewer v-if="hasAssets" :assets="assets" @zoom-to-bbox="zoomToBbox" @highlight-bbox="highlightBbox" />
-        <Providers v-if="providers" :providers="providers" />
-        <MetadataGroups class="mb-4" :type="data.type" :data="data" :ignoreFields="ignoredMetadataFields" />
+        <div class="data-previews">
+          <ParquetViewer
+            v-if="hasAssets" v-model:showOnMap="showQueryOnMap" :showingQuery="mapShowsQuery" :assets="assets"
+            :stac="data" :mapApi="sceneMapApi" :hasMosaic="hasMosaic"
+            :sceneClick="sceneClick" :sceneHover="sceneHover"
+            @zoom-to-bbox="zoomToBbox"
+            @highlight-bbox="highlightBbox"
+            @query-change="setParquetQuery" @query-start="clearMapForQuery"
+            @query-failed="restoreMapAfterQuery"
+          />
+          <IcebergViewer
+            v-if="hasAssets" v-model:showOnMap="showQueryOnMap" :showingQuery="mapShowsQuery" :assets="assets"
+            @zoom-to-bbox="zoomToBbox"
+            @highlight-bbox="highlightBbox" @page-change="setIcebergView" @query-start="clearMapForQuery" @query-failed="restoreMapAfterQuery"
+          />
+        </div>
+        <Providers v-if="providers && isCollection" :providers="providers" />
+        <MetadataGroups v-if="isCollection" class="mb-4" :type="data.type" :data="data" :ignoreFields="ignoredMetadataFields" />
         <LinkList v-if="linkPosition === 'right'" :title="$t('additionalResources')" :links="additionalLinks" />
         <WidgetHook id="view-catalog-meta-end" />
       </b-col>
+      <CatalogRail v-if="!isCollection">
+        <CompactLinkList v-if="linkPosition === 'rail'" :title="$t('additionalResources')" :links="additionalLinks" />
+        <Providers v-if="providers" :providers="providers" />
+        <MetadataGroups class="mb-4" :type="data.type" :data="data" :ignoreFields="ignoredMetadataFields" />
+      </CatalogRail>
       <b-col class="catalogs-container" v-if="hasCatalogs">
         <WidgetHook id="view-catalog-catalogs-start" />
         <Catalogs
@@ -88,6 +113,7 @@
 <script>
 import { defineComponent, defineAsyncComponent } from 'vue';
 import { mapState, mapGetters } from 'vuex';
+import CatalogRail from '../components/CatalogRail.vue';
 import Catalogs from '../components/Catalogs.vue';
 import Description from '../components/Description.vue';
 import Items from '../components/Items.vue';
@@ -115,8 +141,10 @@ export default defineComponent({
     BCollapse,
     BIconChevronDown,
     BIconChevronUp,
+    CatalogRail,
     Catalogs,
     CollectionLink: defineAsyncComponent(() => import('../components/CollectionLink.vue')),
+    CompactLinkList: defineAsyncComponent(() => import('../components/CompactLinkList.vue')),
     DeprecationNotice: defineAsyncComponent(() => import('../components/DeprecationNotice.vue')),
     Description,
     Items,
@@ -129,6 +157,7 @@ export default defineComponent({
     StlCatalogStats: defineAsyncComponent(() => import('../components/StlCatalogStats.vue')),
     StlHome: defineAsyncComponent(() => import('../components/StlHome.vue')),
     Thumbnails: defineAsyncComponent(() => import('../components/Thumbnails.vue')),
+    IcebergViewer: defineAsyncComponent(() => import('../components/IcebergViewer.vue')),
     ParquetViewer: defineAsyncComponent(() => import('../components/ParquetViewer.vue'))
   },
   mixins: [
@@ -138,7 +167,19 @@ export default defineComponent({
   ],
   data() {
     return {
+      // The "Show on map" box of the data previews, which both previews share.
+      showQueryOnMap: false,
+      // The map draws a query result now, in place of the tiles.
+      mapShowsQuery: false,
       thumbnailOpen: false,
+      // The tile service renders a mosaic of this collection, which the map
+      // reports once it has resolved one.
+      hasMosaic: false,
+      // A click on a scene footprint the search drew: the scenes under the
+      // pointer, and a sequence number so two clicks on one scene are two
+      // events. `sceneHover` is the same list as the pointer moves.
+      sceneClick: null,
+      sceneHover: [],
       filters: {},
       loadingCollections: null,
       isSearchingCollections: false,
@@ -146,6 +187,27 @@ export default defineComponent({
     };
   },
   computed: {
+    // What the scene-search panel may ask of the map. The panel never touches
+    // a MapLibre map itself, and this is the whole of what it can do to one:
+    // draw the footprints of its answer, add and remove a scene, and go to a
+    // box. Built once; each call reads the map view as it stands.
+    sceneMapApi() {
+      return {
+        getBounds: () => this.$refs.mapView?.getBoundsArray?.() ?? null,
+        setFootprints: geojson => this.$refs.mapView?.setSceneFootprints?.(geojson),
+        // The panel reports a scene it could not draw, so an absent map is an
+        // error here rather than a silent no-op, unlike its siblings.
+        addScene: (scene) => {
+          const add = this.$refs.mapView?.addSceneLayer;
+          if (!add) {return Promise.reject(new Error('The page has no map to draw a scene on'));}
+          return add.call(this.$refs.mapView, scene);
+        },
+        removeScene: id => Boolean(this.$refs.mapView?.removeSceneLayer?.(id)),
+        hasScene: id => Boolean(this.$refs.mapView?.hasSceneLayer?.(id)),
+        clearScenes: () => this.$refs.mapView?.clearSceneLayers?.(),
+        zoomToBbox: bbox => this.$refs.mapView?.zoomToBbox?.(bbox, 'EPSG:4326'),
+      };
+    },
     ...mapState(['data', 'apiCatalogPriority', 'apiItemsLink', 'apiItemsPagination', 'apiItemsNumberMatched', 'nextCollectionsLink', 'stateQueryParameters']),
     ...mapGetters(['catalogs', 'collectionLink', 'getStac', 'isApiChildrenLoading', 'isCollection', 'isRoot', 'items', 'getApiItemsLoading', 'parentLink', 'rootLink']),
     // On the home view the StlHome tag/department chips narrow the collection
@@ -192,6 +254,10 @@ export default defineComponent({
     linkPosition() {
       if (this.additionalLinks.length === 0) {
         return null;
+      }
+      // A catalog page shows the links in the side rail.
+      if (!this.isCollection) {
+        return "rail";
       }
       if (this.isCollection || !this.hasThumbnails) {
         return "right";
@@ -391,6 +457,25 @@ export default defineComponent({
         this.$refs.mapView.zoomToBbox(bbox, crs, crsDefinition);
       }
     },
+    clearMapForQuery() {
+      this.$refs.mapView?.clearForQuery?.();
+    },
+    restoreMapAfterQuery() {
+      this.$refs.mapView?.restoreAfterQuery?.();
+    },
+    setIcebergView(view) {
+      if (this.$refs.mapView?.setIcebergView) {
+        this.$refs.mapView.setIcebergView(view);
+      }
+    },
+    onSceneFootprintClick(ids) {
+      this.sceneClick = { ids, seq: (this.sceneClick?.seq ?? 0) + 1 };
+    },
+    setParquetQuery(query) {
+      if (this.$refs.mapView?.setParquetQuery) {
+        this.$refs.mapView.setParquetQuery(query);
+      }
+    },
     highlightBbox({ bbox, crs, crsDefinition }) {
       if (this.$refs.mapView?.highlightBbox) {
         this.$refs.mapView.highlightBbox(bbox, crs, crsDefinition);
@@ -455,6 +540,31 @@ export default defineComponent({
 
       > section {
         break-inside: avoid;
+      }
+
+      // A data preview stays in the second column. Multi-column layout balances
+      // its columns by height, so expanding an asset used to push the preview
+      // from under the assets into the other column. A grid pins it. Only a
+      // collection with a preview takes this layout. The others keep the two
+      // balanced columns, because a grid would leave their second column empty.
+      &:has(> .data-previews > section) {
+        column-count: auto;
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        column-gap: 1rem;
+        row-gap: 0;
+        align-items: start;
+
+        > * {
+          grid-column: 1;
+        }
+
+        // Spans more rows than the column holds, so the preview sits beside
+        // all of them. Empty rows are zero tall, and row-gap is 0 to keep them so.
+        > .data-previews {
+          grid-column: 2;
+          grid-row: 1 / span 20;
+        }
       }
     }
   }

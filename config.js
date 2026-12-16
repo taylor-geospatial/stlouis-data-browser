@@ -8,6 +8,8 @@ export default {
   catalogTitleAfterImage: null,
   // StlHeader draws the wordmark itself, so there is no logo to resolve.
   catalogImage: null,
+  // No social card image yet; link previews fall back to text-only.
+  socialImage: null,
   // This browser serves one catalog; it is not a general STAC viewer.
   allowExternalAccess: false,
   allowedDomains: ["data.source.coop"],

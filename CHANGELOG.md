@@ -19,12 +19,74 @@ Portolan Browser 0.1.0 forked from upstream 5.1.0-dev.
 
 ## [Unreleased][]
 
+### Added
+
+- The map zooms to fit the rows of a GeoParquet or Iceberg query when it draws them. A page of the same query
+  and a basemap switch do not move the map. A rerun of the query zooms again, and a failed rerun keeps the camera.
+- Links to a page show a preview card in chat and social apps: the title of the catalog, collection or item,
+  about 200 characters of its description, and its thumbnail as a large image. A page without a thumbnail shows
+  a Portolan card instead, which the new `socialImage` option replaces. The page now keeps the Open Graph and X tags
+  current as it navigates, and `pnpm run build:social` bakes them into a page per STAC object so the apps that do
+  not run JavaScript see them too. See [social cards](docs/social-cards.md).
+- The Snapshots tab of an Iceberg table shows each tag of a snapshot as a badge next to the snapshot id. The
+  snapshot drop-down above the data table also names the tags. A table with no tags looks the same as before.
+- The map draws raster tiles the central tile server renders. It resolves a COG, a Zarr store or a
+  collection's item mirror through the `by_raster_href` branch of the server's lookup document. It then
+  reads the raster TileJSON of one preset and adds a MapLibre raster source for it. The browser no longer
+  decodes an asset the server renders. A mosaic of a whole collection draws beside the collection's
+  overview rather than in place of it. A tileset held back from low zooms says which zoom its tiles start
+  at instead of leaving a blank map. An asset that names its own `{z}/{x}/{y}` picture template draws the
+  same way, without the server.
+- The item footprints of a collection draw over its server-rendered mosaic, as thin outlines from the
+  same item mirror the mosaic is keyed by. A click opens the item the reader pointed at. The tier
+  starts nine zoom levels under the mosaic's own maximum, where a scene covers enough of the screen
+  to click, and the layer picker lists a row that switches it off.
+- A **Scenes** mode beside **Query** in the item table's toolbar searches a collection of imagery that
+  has an item mirror. A search takes the current viewport, a time range and the filters of the mirror,
+  such as cloud cover, platform and constellation. The answer is a list of cards. A card shows a
+  thumbnail where the table has one. A click on a card draws that scene's COG, or takes it off the map.
+  A double click on a card takes the map to the scene, and so does the card's zoom icon. A click on a
+  footprint acts on the top result under the pointer. "Add all" draws up to ten scenes. Where the tile
+  server renders the collection's mosaic and the footprints of the answer do not overlap, the mode
+  offers no per-scene layer. A result then takes the map over the pixels the mosaic draws. The search
+  reads the mirror over ranged requests, so it works on a mirror the footprint tier refuses as too
+  large. See [Scene search](docs/scene-search.md).
+- A row of the layer picker shows a "zoom to" button where the layer knows its own extent. The button
+  takes the map to the layer, and switches nothing on or off.
+
+### Changed
+
+- A catalog page shows its child catalogs directly below the description. The links, the providers and the
+  metadata move to a rail on the right, and each link is one line with an icon for its relation type. A button
+  on the rail collapses it, and the browser remembers the choice. Below 1100 px the page is one column: the
+  links are above the child catalogs and the metadata is below them. Collection and item pages do not change.
+- The map legend describes a line layer. A collection of lines, such as a road network or a cycle network,
+  names the classes its style colours. The legend still leaves out a line layer that only outlines a fill,
+  because the fill describes the same features. A line swatch draws as a bar. An area swatch stays a box.
+  A style that paints one constant colour gets one swatch. The name of the style labels it.
+
 ### Fixed
 
+- The map finds a collection's item mirror by key as well as by role, so a served mosaic of the collection
+  draws. A mirror keyed `geoparquet-items`, `items` or `quads`, or roled `stac-items`, now reaches the tile
+  server's raster index. Before, only the role `collection-mirror` did, and collections that role their
+  mirror otherwise never asked the server about their mosaic.
+- The warning under a collection of imagery no longer asks for a PMTiles asset. The map draws scene
+  footprints from the mirror of such a collection, and tiles of footprints are still footprints, so the
+  warning names opening a scene and a served mosaic instead. A collection of features is unchanged.
 - The map opens an asset of type `application/vnd.zarr+icechunk` with the Icechunk reader first.
   Before, it tried the plain Zarr reader first, and five requests failed before the Icechunk reader opened the store.
 - A GeoParquet file in an NTF (Paris) CRS, such as EPSG:27572, now lands on the map with the NTF to WGS84
   datum shift. proj4 2.23 applies the shift. Before, features sat about 50 m away from their true position.
+- The data preview of a wide Parquet file loads. Naming its columns made hyparquet fetch every
+  column chunk on its own, all at once: a 470-column file with 57 row groups sent thousands of
+  parallel range requests for a few hundred bytes each, and a CDN answered part of the burst with
+  503, which the preview reported as a cross-origin or network error. Reads now keep at most 16
+  requests in flight and merge ranges that follow each other in the file (gaps up to 64 KiB,
+  fetches up to 8 MiB): the same 1,000 rows take 20 fetches instead of 8,892
+- The table preview reads up to 1,000 rows, ten pages of the table, instead of 10,000. It reads
+  every column, so on a wide file each row costs far more than on the map, which keeps its
+  10,000-feature cap
 
 ### Security
 

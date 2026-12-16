@@ -9,14 +9,15 @@ export const PARQUET_MEDIA_TYPES = [
   'application/x-parquet',
 ];
 
-// Row cap for the table preview in ParquetViewer.
-export const MAX_ROWS = 10000;
+// Row cap for the table preview in ParquetViewer: ten pages of the table.
+// The table reads every column, so on a wide file each row costs far more
+// than on the map, which reads only the geometry and the styled fields.
+export const MAX_ROWS = 1000;
 
 // Feature-count cap for rendering a GeoParquet directly on the map. Beyond
 // this the whole-file download and main-thread decode get expensive; MapLibre
-// handles the rendering itself fine (geojson-vt tiles client-side). Defined
-// as MAX_ROWS so the table preview and map share one limit.
-export const MAX_MAP_FEATURES = MAX_ROWS;
+// handles the rendering itself fine (geojson-vt tiles client-side).
+export const MAX_MAP_FEATURES = 10000;
 
 // Byte cap for rendering GeoParquet directly: files this large are too
 // expensive to download and decode on the main thread even if their row
@@ -35,9 +36,29 @@ export const VECTOR_NOTICE_ERROR = 'error';
 // draw. Calling that a load failure points the user at the network when the
 // problem is the declared CRS or the coordinates themselves.
 export const VECTOR_NOTICE_REPROJECTION = 'reprojection';
+// Iceberg only. The table has no geometry or geography column to draw.
+export const VECTOR_NOTICE_NO_GEOMETRY = 'noGeometry';
+// The map draws a table or a file directly because no tile asset is linked. This
+// is a warning and not a failure. Something is on the map beside it.
+export const VECTOR_NOTICE_NO_TILES = 'noTiles';
+// Iceberg only. The table has a geometry column, but no row in the page on
+// screen has a geometry in it, so the map has nothing to draw. A filter can
+// cause this, and so can a stretch of a sparse table.
+export const VECTOR_NOTICE_NO_GEOMETRY_IN_ROWS = 'noGeometryInRows';
 // The central tile server does not serve this layer, and the direct PMTiles
 // fallback is switched off, so nothing was drawn for it.
 export const VECTOR_NOTICE_TILE_SERVER = 'tileServer';
+// Iceberg only. The geometry column names its CRS with the `srid:` spelling,
+// which the browser does not read. The notice carries `crs`, the spelling the
+// column declares, and `recommend`, the `EPSG:` spelling of the same code.
+// The browser asks for the `EPSG:` spelling because an `srid:` code carries no
+// reference to the authority that defines it.
+export const VECTOR_NOTICE_CRS_SRID = 'crsSrid';
+// Iceberg only. The geometry column says it has no coordinate reference system,
+// which `srid:0` means. The coordinates are plain numbers, so no map of the
+// Earth can hold them. The notice carries `crs`. This is not a defect in the
+// table, so the message says what the reader can still do with it.
+export const VECTOR_NOTICE_CRS_NONE = 'crsNone';
 
 // Error code on a rejection that says the files a pattern names cannot be
 // reached from the browser: an href whose wildcard no item expands, or a
